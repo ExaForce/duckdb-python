@@ -39,6 +39,7 @@ from duckdb_packaging.build_info import (  # noqa: E402
     forced_duckdb_version_from_env,
     forced_version_from_env,
     get_requires_for_dynamic_metadata,
+    local_version_from_env,
     read_build_info,
     resolve_build_info,
     write_build_info_json,
@@ -431,6 +432,41 @@ class TestForcedVersionFromEnv(unittest.TestCase):
         with pytest.raises(ValueError, match="Invalid OVERRIDE_GIT_DESCRIBE"):
             forced_version_from_env()
 
+    @patch.dict("os.environ", {"OVERRIDE_GIT_DESCRIBE": "v2.0.1+exa1"})
+    def test_local_segment_is_rejected(self):
+        """The local segment comes from EXA_LOCAL_VERSION, never from the forced release."""
+        with pytest.raises(ValueError, match="Invalid OVERRIDE_GIT_DESCRIBE"):
+            forced_version_from_env()
+
+
+class TestLocalVersionFromEnv(unittest.TestCase):
+    """EXA_LOCAL_VERSION names the ExaForce patch level."""
+
+    @patch.dict("os.environ", {"EXA_LOCAL_VERSION": "exa1"})
+    def test_exa(self):
+        assert local_version_from_env() == "exa1"
+
+    @patch.dict("os.environ", {"EXA_LOCAL_VERSION": "exa12"})
+    def test_exa_two_digits(self):
+        assert local_version_from_env() == "exa12"
+
+    @patch.dict("os.environ", {"EXA_LOCAL_VERSION": ""})
+    def test_empty_means_unset(self):
+        assert local_version_from_env() is None
+
+    def test_unset(self):
+        with patch.dict("os.environ"):
+            os.environ.pop("EXA_LOCAL_VERSION", None)
+            assert local_version_from_env() is None
+
+    def test_invalid(self):
+        for value in ("+exa1", "exa", "exa1.1", "EXA1", "foo1"):
+            with (
+                patch.dict("os.environ", {"EXA_LOCAL_VERSION": value}),
+                pytest.raises(ValueError, match="Invalid EXA_LOCAL_VERSION"),
+            ):
+                local_version_from_env()
+
 
 class TestForcedDuckDBVersionFromEnv(unittest.TestCase):
     """Test which version DuckDB gets built with, per the two env overrides.
@@ -510,7 +546,9 @@ class TestResolveBuildInfo(unittest.TestCase):
             p = patch.object(bi, name, value)
             p.start()
             self.addCleanup(p.stop)
-        env = patch.dict("os.environ", {"OVERRIDE_GIT_DESCRIBE": "", "OVERRIDE_DUCKDB_GIT_DESCRIBE": ""})
+        env = patch.dict(
+            "os.environ", {"OVERRIDE_GIT_DESCRIBE": "", "OVERRIDE_DUCKDB_GIT_DESCRIBE": "", "EXA_LOCAL_VERSION": ""}
+        )
         env.start()
         self.addCleanup(env.stop)
 
@@ -569,6 +607,29 @@ class TestResolveBuildInfo(unittest.TestCase):
             duckdb_commit=DUCKDB_COMMIT,
         )
         self.duckdb_dev_version.assert_not_called()
+
+    @patch.dict("os.environ", {"OVERRIDE_GIT_DESCRIBE": "v2.0.0", "EXA_LOCAL_VERSION": "exa1"})
+    def test_forced_release_with_local_version(self):
+        self._git_checkout()
+        assert resolve_build_info() == BuildInfo(
+            package_version="2.0.0+exa1",
+            package_commit=PACKAGE_COMMIT,
+            duckdb_version="v2.0.0",
+            duckdb_commit=DUCKDB_COMMIT,
+        )
+
+    @patch.dict("os.environ", {"EXA_LOCAL_VERSION": "exa1"})
+    def test_dev_build_with_local_version(self):
+        self._git_checkout()
+        info = resolve_build_info()
+        assert info.package_version == "2.0.0.dev2609031653+exa1"
+        assert info.duckdb_version == "v2.0.0-dev14120"
+
+    @patch.dict("os.environ", {"OVERRIDE_GIT_DESCRIBE": "v2.0.0", "EXA_LOCAL_VERSION": "1"})
+    def test_invalid_local_version_fails(self):
+        self._git_checkout()
+        with pytest.raises(ValueError, match="Invalid EXA_LOCAL_VERSION"):
+            resolve_build_info()
 
     @patch.dict("os.environ", {"OVERRIDE_GIT_DESCRIBE": "v2.0.1"})
     def test_forced_release_that_was_not_bumped_in_pyproject_fails(self):
