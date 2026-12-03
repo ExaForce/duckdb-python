@@ -1,6 +1,6 @@
 [submodule "external/duckdb"]
 	path = external/duckdb
-	url = https://github.com/duckdb/duckdb.git
-	branch = main
+	url = https://github.com/ExaForce/duckdb.git
+	branch = exa/v2.0.1
 [submodule]
 	recurse = true
