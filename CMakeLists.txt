@@ -4,6 +4,18 @@ cmake_minimum_required(VERSION 3.29)
 # link time optimization switch checks it.
 project(duckdb_python LANGUAGES C CXX)
 
+# httpfs links OpenSSL and curl, which the vcpkg toolchain installs from vcpkg.json
+if("httpfs" IN_LIST BUILD_EXTENSIONS)
+  if(NOT VCPKG_TOOLCHAIN)
+    message(
+      FATAL_ERROR
+        "httpfs needs OpenSSL and curl from vcpkg: set CMAKE_TOOLCHAIN_FILE to "
+        "<vcpkg>/scripts/buildsystems/vcpkg.cmake, or drop httpfs from BUILD_EXTENSIONS"
+    )
+  endif()
+  set(VCPKG_BUILD 1)
+endif()
+
 # Always use C++17
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
