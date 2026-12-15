@@ -140,7 +140,7 @@ Supported: `3.11`, `3.12`, `3.13`, `3.14`, `3.15`. Do **not** use free-threaded 
 Key `pyproject.toml` settings:
 
 - `[build-system].requires`: `scikit-build-core>=0.11.4`, `nanobind>=3.0`, `numpy>=2.0` (C API headers for the numpy result path; a numpy 2.x build is compatible with numpy 1.19+ at runtime).
-- `BUILD_EXTENSIONS = "core_functions;json;parquet;icu"`: extensions built into the module. `LINK_EXTENSIONS = ""` means link all of them. jemalloc is part of DuckDB core and the engine enables it on 64-bit Linux that is not musl, BSD, Android, z/OS or wasm.
+- `BUILD_EXTENSIONS = "core_functions;json;parquet;icu;httpfs"`: extensions built into the module. `LINK_EXTENSIONS = ""` means link all of them. httpfs needs OpenSSL and curl from vcpkg (`vcpkg.json`): set `CMAKE_TOOLCHAIN_FILE=<vcpkg>/scripts/buildsystems/vcpkg.cmake`, or build without httpfs with `-C 'cmake.define.BUILD_EXTENSIONS=core_functions;json;parquet;icu'`. jemalloc is part of DuckDB core and the engine enables it on 64-bit Linux that is not musl, BSD, Android, z/OS or wasm.
 - Default build dir `build/{cache_tag}`; cibuildwheel override `build/shared`.
 - Editable overrides: `build-dir = "build/debug/"`, `editable.rebuild = true`, `editable.mode = "redirect"`, `cmake.build-type = "Debug"`, `wheel.py-api = ""`. On macOS only, `DISABLE_UNITY = "1"` is added for better debugging.
 - Coverage overrides: `build-dir = "build/coverage/"`, `RelWithDebInfo`, `--coverage -O0` flags. Activate with `COVERAGE=true uv sync ...`.

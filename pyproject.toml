@@ -97,7 +97,8 @@ packages.adbc_driver_duckdb = "adbc_driver_duckdb"
 packages._duckdb-stubs = "_duckdb-stubs"
 
 [tool.scikit-build.cmake.define]
-BUILD_EXTENSIONS = "core_functions;json;parquet;icu"
+# httpfs is linked so extensions install over https; it needs vcpkg (see vcpkg.json)
+BUILD_EXTENSIONS = "core_functions;json;parquet;icu;httpfs"
 # Extensions to statically link into the module, picked from BUILD_EXTENSIONS.
 # Empty means all of BUILD_EXTENSIONS. Always passed so a stale CMake cache
 # value never survives an override being dropped.
@@ -178,6 +179,7 @@ include = [
     "pyproject.toml",
     "CMakeLists.txt",
     "cmake/**",
+    "vcpkg.json",
 
     # Source code and stubs
     "src/**",
